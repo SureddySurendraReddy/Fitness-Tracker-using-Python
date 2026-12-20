@@ -81,7 +81,18 @@ X_test = exercise_test_data.drop("Calories", axis=1)
 y_test = exercise_test_data["Calories"]
 
 # Train the model
-random_reg = RandomForestRegressor(n_estimators=1000, max_features=3, max_depth=6)
+# Linear Regression model
+linear_reg = LinearRegression()
+linear_reg.fit(X_train, y_train)
+
+# Random Forest model
+random_reg = RandomForestRegressor(
+    n_estimators=100,
+    max_features=3,
+    max_depth=6,
+    random_state=42,
+    n_jobs=-1
+)
 random_reg.fit(X_train, y_train)
 
 # Align prediction data columns with training data
@@ -98,7 +109,20 @@ for i in range(100):
     bar.progress(i + 1)
     time.sleep(0.01)
 
-st.write(f"{round(prediction[0], 2)} **kilocalories**")
+linear_prediction = linear_reg.predict(df)
+random_prediction = random_reg.predict(df)
+
+col1, col2 = st.columns(2)
+
+col1.metric(
+    "Linear Regression",
+    f"{linear_prediction[0]:.2f} kcal"
+)
+
+col2.metric(
+    "Random Forest",
+    f"{random_prediction[0]:.2f} kcal"
+)
 
 st.write("---")
 st.header("Similar Results: ")
@@ -126,3 +150,48 @@ st.write("You are older than", round(sum(boolean_age) / len(boolean_age), 2) * 1
 st.write("Your exercise duration is higher than", round(sum(boolean_duration) / len(boolean_duration), 2) * 100, "% of other people.")
 st.write("You have a higher heart rate than", round(sum(boolean_heart_rate) / len(boolean_heart_rate), 2) * 100, "% of other people during exercise.")
 st.write("You have a higher body temperature than", round(sum(boolean_body_temp) / len(boolean_body_temp), 2) * 100, "% of other people during exercise.")
+ 
+# graphical output
+st.write("---")
+st.header("Model Prediction Comparison")
+
+fig, ax = plt.subplots(figsize=(8, 5))
+
+models = ["Linear Regression", "Random Forest"]
+
+values = [
+    linear_prediction[0],
+    random_prediction[0]
+]
+
+bars = ax.bar(
+    models,
+    values,
+    color=["blue", "green"]
+)
+
+ax.bar_label(bars, fmt="%.2f")
+ax.set_ylabel("Calories Burned")
+ax.set_title("Calories Prediction Comparison")
+
+st.pyplot(fig)
+plt.close(fig)
+
+# correlation heatmap
+
+st.write("---")
+st.header("Correlation Heatmap")
+
+fig, ax = plt.subplots(figsize=(10, 6))
+
+sn.heatmap(
+    exercise_df.select_dtypes(include=np.number).corr(),
+    annot=True,
+    cmap="coolwarm",
+    fmt=".2f",
+    ax=ax
+)
+
+st.pyplot(fig)
+plt.close(fig)
+
